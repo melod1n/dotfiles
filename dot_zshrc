@@ -8,7 +8,7 @@
 setopt AUTO_CD
 setopt INTERACTIVE_COMMENTS
 setopt NO_BEEP
-setopt CORRECT_ALL
+unsetopt CORRECT_ALL
 
 # History
 HISTFILE="$HOME/.zsh_history"
@@ -60,7 +60,7 @@ export PATH
 # Completion
 # -----------------------------
 
-autoload -Uz compinit && compinit
+autoload -Uz compinit
 mkdir -p "$HOME/.cache/zsh"
 compinit -d "$HOME/.cache/zsh/zcompdump"
 
@@ -197,7 +197,7 @@ alias cd..='cd ..'
 
 alias dc='docker compose'
 alias dcu='dc pull && dc up -d'
-alias gh='history | grep'
+alias hgrep='history | grep'
 alias neofetch='fastfetch'
 alias explorer='dolphin '
 alias cf=': > '
@@ -223,6 +223,38 @@ if [[ -n "${SSH_CONNECTION:-}" ]]; then
   #alias hyprctl="$HOME/.local/bin/hyprctl-ssh"
 fi
 
+# Optional modern CLI helpers (keep standard commands available).
+if (( $+commands[eza] )); then
+  alias ll='eza -lah'
+  alias lt='eza --tree --level=2'
+else
+  alias ll='ls -lah'
+fi
+
+if (( $+commands[fzf] )); then
+  ff() {
+    local finder preview
+    if (( $+commands[fd] )); then
+      finder=fd
+    elif (( $+commands[fdfind] )); then
+      finder=fdfind
+    else
+      print -u2 'ff requires fd or fdfind'
+      return 127
+    fi
+    if (( $+commands[bat] )); then
+      preview='bat --color=always --style=numbers --line-range=:200 -- {}'
+    elif (( $+commands[batcat] )); then
+      preview='batcat --color=always --style=numbers --line-range=:200 -- {}'
+    fi
+    if [[ -n "$preview" ]]; then
+      "$finder" --type f --hidden --exclude .git | fzf --preview "$preview" "$@"
+    else
+      "$finder" --type f --hidden --exclude .git | fzf "$@"
+    fi
+  }
+fi
+
 # Optional external aliases
 if [[ -f "$HOME/.zsh_aliases" ]]; then
   source "$HOME/.zsh_aliases"
@@ -240,6 +272,38 @@ dfs() {
 # Tool init
 # -----------------------------
 
+# fzf: prefer the upstream integration, with packaged scripts as a fallback
+# for older versions. Keep prefix history search on the arrow keys.
+if (( $+commands[fzf] )); then
+  if (( $+commands[fd] )); then
+    export FZF_DEFAULT_COMMAND=${FZF_DEFAULT_COMMAND:-'fd --type f --hidden --exclude .git'}
+    export FZF_ALT_C_COMMAND=${FZF_ALT_C_COMMAND:-'fd --type d --hidden --exclude .git'}
+  elif (( $+commands[fdfind] )); then
+    export FZF_DEFAULT_COMMAND=${FZF_DEFAULT_COMMAND:-'fdfind --type f --hidden --exclude .git'}
+    export FZF_ALT_C_COMMAND=${FZF_ALT_C_COMMAND:-'fdfind --type d --hidden --exclude .git'}
+  fi
+  if [[ -n "${FZF_DEFAULT_COMMAND:-}" ]]; then
+    export FZF_CTRL_T_COMMAND=${FZF_CTRL_T_COMMAND:-$FZF_DEFAULT_COMMAND}
+  fi
+
+  if _fzf_init=$(fzf --zsh 2>/dev/null); then
+    eval "$_fzf_init"
+  else
+    for _fzf_dir in /usr/share/fzf /usr/share/doc/fzf/examples /opt/homebrew/opt/fzf/shell /usr/local/opt/fzf/shell; do
+      if [[ -r "$_fzf_dir/key-bindings.zsh" ]]; then
+        [[ -r "$_fzf_dir/completion.zsh" ]] && source "$_fzf_dir/completion.zsh"
+        source "$_fzf_dir/key-bindings.zsh"
+        break
+      fi
+    done
+  fi
+  unset _fzf_init _fzf_dir
+fi
+
+if (( $+commands[zoxide] )); then
+  eval "$(zoxide init zsh)"
+fi
+
 # jenv
 if command -v jenv >/dev/null 2>&1; then
   eval "$(jenv init -)"
@@ -250,7 +314,7 @@ if [[ -f ~/.zshrc.local ]]; then
 fi
 
 # bun completions
-[ -s "/home/meloda/.bun/_bun" ] && source "/home/meloda/.bun/_bun"
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
