@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Install optional CLI helpers explicitly; never invoked automatically by chezmoi.
+# Usage: install-cli-tools [--dry-run]
+set -euo pipefail
+
+dry_run=false
+case "${1:-}" in
+  "") ;;
+  --dry-run) dry_run=true ;;
+  *) echo "Usage: install-cli-tools [--dry-run]" >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then
+  echo "Usage: install-cli-tools [--dry-run]" >&2
+  exit 2
+fi
+
+run() {
+  printf '+'
+  printf ' %q' "$@"
+  printf '\n'
+  if ! "$dry_run"; then "$@"; fi
+}
+
+available=()
+if [[ "$(uname -s)" == Darwin ]] && command -v brew >/dev/null; then
+  packages=(ripgrep fd dust duf ncdu eza bat btop fzf zoxide sd
+    jq yq hyperfine difftastic git-delta pigz zstd pv smartmontools)
+  run brew install "${packages[@]}"
+elif [[ "$(uname -s)" == Linux ]] && command -v pacman >/dev/null; then
+  packages=(ripgrep fd dust duf ncdu eza bat btop fzf zoxide sd
+    jq go-yq hyperfine plocate difftastic git-delta pigz zstd pv
+    iotop-c sysstat smartmontools)
+  # Resolve against the currently available sync database; do not refresh
+  # separately from a full system upgrade (avoid partial upgrades).
+  for pkg in "${packages[@]}"; do
+    if pacman -Si "$pkg" >/dev/null 2>&1; then
+      available+=("$pkg")
+    else
+      echo "UNAVAILABLE: $pkg" >&2
+    fi
+  done
+  if (( ${#available[@]} )); then
+    run sudo pacman -Syu --needed "${available[@]}"
+  fi
+elif [[ "$(uname -s)" == Linux ]] && command -v apt-get >/dev/null; then
+  packages=(ripgrep fd-find du-dust duf ncdu eza bat btop fzf zoxide sd
+    jq yq hyperfine plocate difftastic git-delta pigz zstd pv
+    iotop sysstat smartmontools)
+  run sudo apt-get update
+  for pkg in "${packages[@]}"; do
+    if apt-cache show "$pkg" >/dev/null 2>&1; then
+      available+=("$pkg")
+    else
+      echo "UNAVAILABLE: $pkg" >&2
+    fi
+  done
+  if (( ${#available[@]} )); then
+    run sudo apt-get install --no-install-recommends "${available[@]}"
+  fi
+  echo "Debian may provide fd as fdfind, bat as batcat and Python-based yq."
+else
+  echo "Unsupported package manager; install tools manually." >&2
+  exit 1
+fi
+
+echo "After installation, run chezmoi apply to render optional Git settings."
+echo "Start a new Zsh session for the shell integrations."
