@@ -4,6 +4,8 @@ hl.on("hyprland.start", function()
 
     -- hl.exec_cmd("/usr/bin/gnome-keyring-daemon --start --components=secrets,ssh,pkcs11")
 
+    hl.exec_cmd("/usr/lib/pam_kwallet_init")
+
     hl.exec_cmd("dex -a -s ~/.config/autostart/")
 
     hl.exec_cmd("systemctl --user start hyprpolkitagent")

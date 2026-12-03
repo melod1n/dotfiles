@@ -5,6 +5,8 @@
 # Basic zsh behavior
 # -----------------------------
 
+WORDCHARS=${WORDCHARS//\//}
+
 setopt AUTO_CD
 setopt INTERACTIVE_COMMENTS
 setopt NO_BEEP

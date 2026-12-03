@@ -12,5 +12,16 @@
 {{- end }}
 [core]
 	autocrlf = input
+	pager = delta
 [init]
 	defaultBranch = master
+
+[interactive]
+    diffFilter = delta --color-only
+[delta]
+    navigate = true
+    line-numbers = true
+[merge]
+    conflictstyle = zdiff3
+[alias]
+    dft = -c diff.external=difft diff
