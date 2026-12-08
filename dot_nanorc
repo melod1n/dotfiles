@@ -22,3 +22,8 @@ set statuscolor bold,black,cyan      # Status bar colors
 set selectedcolor bold,black,yellow  # Selected text colors
 set numbercolor bold,white,green     # Line number colors
 set errorcolor bold,white,red        # Error message colors
+
+unset wordbounds
+set wordchars "_"
+set afterends
+set zap
