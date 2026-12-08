@@ -1,0 +1,29 @@
+# Catppuccin Mocha
+PROMPT_USER="#a6e3a1"
+PROMPT_SEPARATOR="#9399b2"
+
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+    # WSL2 — Teal
+    PROMPT_HOST="#94e2d5"
+    PROMPT_PATH="#a6e3a1"
+else
+    case "$(hostname -s)" in
+        vault)
+            # Peach
+            PROMPT_HOST="#fab387"
+            PROMPT_PATH="#f9e2af"
+            ;;
+        tester)
+            # Sapphire
+            PROMPT_HOST="#74c7ec"
+            PROMPT_PATH="#89dceb"
+            ;;
+        *)
+            # PC / Default — Mauve
+            PROMPT_HOST="#cba6f7"
+            PROMPT_PATH="#cba6f7"
+            ;;
+    esac
+fi
+
+PROMPT_ARROW="$PROMPT_HOST"
