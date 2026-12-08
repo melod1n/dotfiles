@@ -221,6 +221,8 @@ scan() {
   check_any bat "$(pkg bat)" bat batcat
   check fzf "$(pkg fzf)"
   check rg "$(pkg ripgrep)"
+  
+  check tmux "$(pkg tmux)"
   check_kitty_terminfo
 
   section 'SSH management'
