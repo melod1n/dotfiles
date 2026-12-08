@@ -247,6 +247,10 @@ if command -v jenv >/dev/null 2>&1; then
   eval "$(jenv init -)"
 fi
 
+if [[ -f "$HOME/.shell.common" ]]; then
+  source "$HOME/.shell.common"
+fi
+
 if [[ -f "$HOME/.zshrc.colors" ]]; then
   source "$HOME/.zshrc.colors"
 fi

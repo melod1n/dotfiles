@@ -1,17 +1,7 @@
-# Terminal appearance
-export CLICOLOR=1
-export BAT_THEME="TwoDark"
+[[ -f "$HOME/.shell.colors" ]] || return
+source "$HOME/.shell.colors"
 
-eval "$(dircolors -b)"
-
-alias ls='eza --group-directories-first'
-alias ll='eza -lah --group-directories-first'
-alias lt='eza --tree --level=2'
-alias grep='grep --color=auto'
-alias ip='ip -c'
-alias diff='diff --color=auto'
-
-# Prompt colors (HEX -> ANSI)
+# HEX -> ANSI
 color() {
     local hex="${1#\#}"
     printf '\\[\\e[38;2;%d;%d;%dm\\]' \
@@ -20,13 +10,11 @@ color() {
         "$((16#${hex:4:2}))"
 }
 
-GREEN=$(color "#a6e3a1")
-GRAY=$(color "#9399b2")
-BLUE=$(color "#89b4fa")
-MAUVE=$(color "#cba6f7")
-PEACH=$(color "#fab387")
-MAROON=$(color "#eba0ac")
+USER_COLOR=$(color "$PROMPT_USER")
+SEPARATOR_COLOR=$(color "$PROMPT_SEPARATOR")
+HOST_COLOR=$(color "$PROMPT_HOST")
+PATH_COLOR=$(color "$PROMPT_PATH")
+ARROW_COLOR=$(color "$PROMPT_ARROW")
 RESET='\[\e[0m\]'
 
-# Prompt layout
-PS1="${GREEN}\u${GRAY}@${BLUE}\h ${MAUVE}\w ${BLUE}❯ ${RESET}"
+PS1="${USER_COLOR}\u${SEPARATOR_COLOR}@${HOST_COLOR}\h ${PATH_COLOR}\w ${ARROW_COLOR}❯ ${RESET}"

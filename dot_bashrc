@@ -159,6 +159,10 @@ esac
 
 export PATH
 
+if [[ -f "$HOME/.shell.common" ]]; then
+  source "$HOME/.shell.common"
+fi
+
 if [[ -f "$HOME/.bashrc.colors" ]]; then
   source "$HOME/.bashrc.colors"
 fi

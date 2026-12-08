@@ -1,0 +1,26 @@
+# Catppuccin Mocha
+PROMPT_USER="#a6e3a1"
+PROMPT_SEPARATOR="#9399b2"
+
+{{ if contains "microsoft" (lower .chezmoi.kernel.osrelease) -}}
+# WSL2 — Teal
+PROMPT_HOST="#94e2d5"
+PROMPT_PATH="#a6e3a1"
+
+{{ else if eq .chezmoi.hostname "vault" -}}
+# Vault — Peach
+PROMPT_HOST="#fab387"
+PROMPT_PATH="#f9e2af"
+
+{{ else if eq .chezmoi.hostname "tester" -}}
+# Tester — Sapphire
+PROMPT_HOST="#74c7ec"
+PROMPT_PATH="#89dceb"
+
+{{ else -}}
+# PC / Default — Mauve
+PROMPT_HOST="#cba6f7"
+PROMPT_PATH="#cba6f7"
+
+{{ end -}}
+PROMPT_ARROW="$PROMPT_HOST"
