@@ -33,6 +33,7 @@ if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then HOST="$HOST (
 BIN="$HOME/.local/bin"
 NVM_SCRIPT=; LTS=; LTS_CHECKED=0; NVM_LOADED=0
 passed=0; errors=(); warnings=(); repairs_failed=()
+NODE_UPDATED=""
 
 has() { command -v "$1" >/dev/null 2>&1; }
 
@@ -69,6 +70,14 @@ check() {
     ok "$1" "$(command -v "$1")"
   else
     fail "$1" "$2"
+  fi
+}
+
+check_optional() {
+  if has "$1"; then
+    ok "$1" "$(command -v "$1")"
+  else
+    warn "$1" "Not installed: $2"
   fi
 }
 
@@ -217,19 +226,85 @@ scan() {
 
   section Terminal
 
+  check tmux "$(pkg tmux)"
+  check nano "$(pkg nano)"
+  check tmux "$(pkg tmux)"
+  check_kitty_terminfo
   check eza "$(pkg eza)"
   check_any bat "$(pkg bat)" bat batcat
   check fzf "$(pkg fzf)"
   check rg "$(pkg ripgrep)"
-  
-  check tmux "$(pkg tmux)"
-  check_kitty_terminfo
 
   section 'SSH management'
 
   check_any 'SSH manager' \
     'Install nexssh manually or install lazyssh' \
     nexssh lazyssh
+
+  section 'System utilities'
+
+  check tar "$(pkg tar)"
+  check gzip "$(pkg gzip)"
+  check unzip "$(pkg unzip)"
+  check timeout "$(pkg coreutils)"
+  check mktemp "$(pkg coreutils)"
+  check install "$(pkg coreutils)"
+  check infocmp "$(pkg ncurses-bin ncurses)"
+  check_optional rsync "$(pkg rsync)"
+
+  section Development
+
+  check shellcheck "$(pkg shellcheck)"
+  check_optional jq "$(pkg jq)"
+
+  section Media
+
+  check_optional ffmpeg "$(pkg ffmpeg)"
+  check_optional ffprobe "$(pkg ffmpeg)"
+
+  section Environment
+
+  if [[ ":$PATH:" == *":$HOME/.local/bin:"* ]]; then
+    ok 'Local bin PATH' "$HOME/.local/bin"
+  else
+    fail 'Local bin PATH' 'Add ~/.local/bin to PATH'
+  fi
+
+  if has mise && has go; then
+    if mise which go >/dev/null 2>&1; then
+      ok 'Go via mise' "$(mise which go)"
+    else
+      warn 'Go via mise' 'Go is not managed by mise'
+    fi
+  fi
+
+  if has node; then
+    if [[ "$(command -v node)" == "${NVM_DIR:-$HOME/.nvm}"/versions/node/*/bin/node ]]; then
+      ok 'Node via nvm' "$(command -v node)"
+    else
+      warn 'Node via nvm' 'Node.js is not managed by nvm'
+    fi
+  fi
+
+  section Dotfiles
+
+  check_file .shell.common
+  check_file .shell.colors
+  check_file .config/eza/theme.yml
+
+  case "$SHELL_NAME" in
+    bash)
+      check_file .bashrc
+      check_file .bashrc.colors
+      ;;
+    zsh)
+      check_file .zshrc
+      check_file .zshrc.colors
+      ;;
+    *)
+      warn 'Shell configuration' "Unsupported shell: $SHELL_NAME"
+      ;;
+  esac
 
   section Go
 
@@ -249,6 +324,7 @@ scan() {
     fail nvm 'Install NVM and configure shell initialization'
   fi
 
+  printf '  %sChecking latest Node.js LTS...%s\n' "$GRAY" "$RESET"
   get_lts
 
   if current=$(node_version); then
@@ -270,26 +346,6 @@ scan() {
   fi
 
   check npm 'nvm install --lts; check npm if Node is already installed'
-
-  section Dotfiles
-
-  check_file .shell.common
-  check_file .shell.colors
-  check_file .config/eza/theme.yml
-
-  case "$SHELL_NAME" in
-    bash)
-      check_file .bashrc
-      check_file .bashrc.colors
-      ;;
-    zsh)
-      check_file .zshrc
-      check_file .zshrc.colors
-      ;;
-    *)
-      warn 'Shell configuration' "Unsupported shell: $SHELL_NAME"
-      ;;
-  esac
 
   section Summary
 
@@ -447,6 +503,8 @@ install_node() {
     printf 'npm still missing; manual repair required.\n' >&2
     return 1
   }
+
+  NODE_UPDATED="$installed"
 }
 
 install_lazyssh() (
@@ -601,6 +659,13 @@ if [[ $mode != check ]]; then
     section 'Failed repairs'
     printf '  - %s\n' "${repairs_failed[@]}"
   fi
+fi
+
+if [[ -n $NODE_UPDATED ]]; then
+  section 'Action required'
+  printf '  Node.js %s installed successfully.\n' "$NODE_UPDATED"
+  printf '  Activate it in your current shell:\n'
+  printf '  %snvm use default%s\n' "$YELLOW" "$RESET"
 fi
 
 if ((${#errors[@]})); then
