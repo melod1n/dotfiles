@@ -159,18 +159,12 @@ esac
 
 export PATH
 
-BCLRS=".bashrc.colors"
-if [[ -n ${HOME:-} && -f "$HOME/$BCLRS" ]]; then
-  source "$HOME/$BCLRS"
-elif [[ -f "$BCLRS" ]]; then
-  source "$BCLRS"
+if [[ -f "$HOME/.bashrc.colors" ]]; then
+  source "$HOME/.bashrc.colors"
 fi
 
-BLOCAL=".bashrc.local"
-if [[ -n ${HOME:-} && -f "$HOME/$BLOCAL" ]]; then
-  source "$HOME/$BLOCAL"
-elif [[ -f "$BLOCAL" ]]; then
-  source "$BLOCAL"
+if [[ -f "$HOME/.bashrc.local" ]]; then
+  source "$HOME/.bashrc.local"
 fi
 
 export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
