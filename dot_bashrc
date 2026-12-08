@@ -159,10 +159,19 @@ esac
 
 export PATH
 
-if [[ -n ${HOME:-} && -f "$HOME/.bashrc.local" ]]; then
-  source "$HOME/.bashrc.local"
-elif [[ -f ".bashrc.local" ]]; then
-  source ".bashrc.local"
+BCLRS=".bashrc.colors"
+if [[ -n ${HOME:-} && -f "$HOME/$BCLRS" ]]; then
+  source "$HOME/$BCLRS"
+elif [[ -f "$BCLRS" ]]; then
+  source "$BCLRS"
+fi
+
+BLOCAL=".bashrc.local"
+if [[ -n ${HOME:-} && -f "$HOME/$BLOCAL" ]]; then
+  source "$HOME/$BLOCAL"
+elif [[ -f "$BLOCAL" ]]; then
+  source "$BLOCAL"
 fi
 
 export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
+eval "$(~/.local/bin/mise activate bash)"

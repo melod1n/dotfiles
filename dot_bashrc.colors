@@ -1,0 +1,32 @@
+# Terminal appearance
+export CLICOLOR=1
+export BAT_THEME="TwoDark"
+
+eval "$(dircolors -b)"
+
+alias ls='eza --group-directories-first'
+alias ll='eza -lah --group-directories-first'
+alias lt='eza --tree --level=2'
+alias grep='grep --color=auto'
+alias ip='ip -c'
+alias diff='diff --color=auto'
+
+# Prompt colors (HEX -> ANSI)
+color() {
+    local hex="${1#\#}"
+    printf '\\[\\e[38;2;%d;%d;%dm\\]' \
+        "$((16#${hex:0:2}))" \
+        "$((16#${hex:2:2}))" \
+        "$((16#${hex:4:2}))"
+}
+
+GREEN=$(color "#a6e3a1")
+GRAY=$(color "#9399b2")
+BLUE=$(color "#89b4fa")
+MAUVE=$(color "#cba6f7")
+PEACH=$(color "#fab387")
+MAROON=$(color "#eba0ac")
+RESET='\[\e[0m\]'
+
+# Prompt layout
+PS1="${GREEN}\u${GRAY}@${BLUE}\h ${MAUVE}\w ${BLUE}❯ ${RESET}"
