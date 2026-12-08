@@ -1,0 +1,280 @@
+#!/usr/bin/env bash
+# Dotfiles Doctor — Linux / Bash / Zsh environments
+set -o pipefail
+
+mode=check
+case "${1:-}" in
+  '') ;;
+  --fix) mode=fix ;;
+  --autofix) mode=autofix ;;
+  -h|--help) printf 'Usage: dotfiles-doctor [--fix|--autofix]\n'; exit 0 ;;
+  *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then printf 'Too many arguments\n' >&2; exit 2; fi
+
+GREEN=$'\e[38;2;166;227;161m'; RED=$'\e[38;2;243;139;168m'
+YELLOW=$'\e[38;2;249;226;175m'; MAUVE=$'\e[38;2;203;166;247m'
+GRAY=$'\e[38;2;147;153;178m'; RESET=$'\e[0m'
+if [[ ! -t 1 || ${NO_COLOR+x} || ${TERM:-} == dumb ]]; then
+  GREEN= RED= YELLOW= MAUVE= GRAY= RESET=
+fi
+OS=Unknown; OS_ID=; OS_LIKE=
+if [[ -r /etc/os-release ]]; then
+  source /etc/os-release
+  OS=${PRETTY_NAME:-Unknown}; OS_ID=${ID:-}; OS_LIKE=${ID_LIKE:-}
+fi
+HOST=$(hostname -s); SHELL_NAME=${SHELL:-/bin/bash}; SHELL_NAME=${SHELL_NAME##*/}
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then HOST="$HOST (WSL2)"; fi
+BIN="$HOME/.local/bin"
+NVM_SCRIPT=; LTS=; LTS_CHECKED=0; NVM_LOADED=0
+passed=0; errors=(); warnings=(); repairs_failed=()
+
+has() { command -v "$1" >/dev/null 2>&1; }
+section() { printf '\n%s%s%s\n' "$MAUVE" "$1" "$RESET"; }
+ok() { printf '  %s✓%s %-20s %s%s%s\n' "$GREEN" "$RESET" "$1" "$GRAY" "${2:-}" "$RESET"; ((passed+=1)); }
+fail() { printf '  %s✗%s %-20s %s%s%s\n' "$RED" "$RESET" "$1" "$RED" "${3:-missing}" "$RESET"; errors+=("$1: $2"); }
+warn() { printf '  %s!%s %-20s %s%s%s\n' "$YELLOW" "$RESET" "$1" "$GRAY" "$2" "$RESET"; warnings+=("$1: $2"); }
+pkg() {
+  case "$OS_ID $OS_LIKE" in
+    *arch*) printf 'sudo pacman -S %s' "${2:-$1}" ;;
+    *debian*|*ubuntu*) printf 'sudo apt install %s' "$1" ;;
+    *) printf 'Install %s manually' "$1" ;;
+  esac
+}
+check() { if has "$1"; then ok "$1" "$(command -v "$1")"; else fail "$1" "$2"; fi; }
+check_any() {
+  local name=$1 hint=$2 cmd; shift 2
+  local found=()
+  for cmd; do if has "$cmd"; then found+=("$cmd"); fi; done
+  if ((${#found[@]})); then ok "$name" "${found[*]}"; else fail "$name" "$hint"; fi
+}
+check_file() { if [[ -f "$HOME/$1" && -r "$HOME/$1" ]]; then ok "$1"; else fail "$1" 'Restore with chezmoi'; fi; }
+find_nvm() {
+  local path
+  NVM_SCRIPT=
+  for path in "${NVM_DIR:-$HOME/.nvm}/nvm.sh" "$HOME/.nvm/nvm.sh" \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/nvm/nvm.sh" /usr/share/nvm/nvm.sh; do
+    if [[ -r "$path" ]]; then NVM_SCRIPT=$path; return 0; fi
+  done
+  return 1
+}
+load_nvm() {
+  if (( NVM_LOADED )); then return 0; fi
+  find_nvm || return 1
+  if [[ $NVM_SCRIPT == /usr/share/nvm/nvm.sh ]]; then
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  else
+    export NVM_DIR="${NVM_SCRIPT%/*}"
+  fi
+  # Keep the Node version inherited from the invoking shell.
+  source "$NVM_SCRIPT" --no-use || return 1
+  has nvm || return 1
+  NVM_LOADED=1
+}
+get_lts() {
+  (( LTS_CHECKED )) && return 0
+  [[ -n $NVM_SCRIPT ]] || return 0
+  LTS_CHECKED=1
+  local result
+  # Run in a separate process, with a hard timeout and no shell startup files.
+  result=$(timeout 20s bash --noprofile --norc -c '
+    source "$1" --no-use || exit 1
+    nvm version-remote --lts
+  ' bash "$NVM_SCRIPT" 2>/dev/null) || return 0
+  if [[ $result =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then LTS=$result; fi
+  return 0
+}
+node_version() {
+  local v
+  has node || return 1
+  v=$(node --version 2>/dev/null) || return 1
+  [[ $v =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  printf '%s\n' "$v"
+}
+# True iff $1 is strictly older than $2 (stable semantic versions).
+older() {
+  local a b c x y z
+  IFS=. read -r a b c <<< "${1#v}"
+  IFS=. read -r x y z <<< "${2#v}"
+  (( 10#$a < 10#$x || (10#$a == 10#$x && (10#$b < 10#$y || (10#$b == 10#$y && 10#$c < 10#$z))) ))
+}
+ssh_manager() { has nexssh || has lazyssh; }
+python_present() { has python3 || has python; }
+scan() {
+  local current
+  passed=0; errors=(); warnings=()
+  printf '%sDotfiles Doctor%s\n' "$MAUVE" "$RESET"
+  printf '%sHost:  %s\nOS:    %s\nShell: %s%s\n' "$GRAY" "$HOST" "$OS" "$SHELL_NAME" "$RESET"
+  section Core
+  check git "$(pkg git)"; check curl "$(pkg curl)"; check chezmoi 'Install chezmoi'; check ssh "$(pkg openssh-client openssh)"
+  section Terminal
+  check eza "$(pkg eza)"; check_any bat "$(pkg bat)" bat batcat; check fzf "$(pkg fzf)"; check rg "$(pkg ripgrep)"
+  section 'SSH management'
+  check_any 'SSH manager' 'Install nexssh manually or install lazyssh' nexssh lazyssh
+  section Go
+  check mise 'Install mise'; check go 'mise use -g go@latest'
+  section Python
+  check uv 'Install uv'; check_any Python 'uv python install --default' python3 python
+  section Node.js
+  if load_nvm; then ok nvm "$NVM_SCRIPT"; else fail nvm 'Install NVM and configure shell initialization'; fi
+  get_lts
+  if current=$(node_version); then
+    if [[ -z $LTS ]]; then
+      ok node "$current"; warn 'Node.js LTS' 'Could not verify latest LTS (network or NVM unavailable)'
+    elif older "$current" "$LTS"; then
+      warn node "$current → $LTS (latest LTS)"
+    elif [[ $current != "$LTS" ]]; then
+      warn node "$current is newer than LTS $LTS; no automatic downgrade"
+    else
+      ok node "$current (latest LTS)"
+    fi
+  elif has node; then fail node 'Check your Node.js installation manually' 'invalid version';
+  else fail node 'nvm install --lts'; fi
+  check npm 'nvm install --lts; check npm if Node is already installed'
+  section Dotfiles
+  check_file .shell.common; check_file .shell.colors; check_file .config/eza/theme.yml
+  case "$SHELL_NAME" in
+    bash) check_file .bashrc; check_file .bashrc.colors ;;
+    zsh) check_file .zshrc; check_file .zshrc.colors ;;
+    *) warn 'Shell configuration' "Unsupported shell: $SHELL_NAME" ;;
+  esac
+  section Summary
+  printf '  %s%d passed%s · %s%d warnings%s · %s%d errors%s\n' "$GREEN" "$passed" "$RESET" "$YELLOW" "${#warnings[@]}" "$RESET" "$RED" "${#errors[@]}" "$RESET"
+  if ((${#warnings[@]})); then section Warnings; printf '  - %s\n' "${warnings[@]}"; fi
+  if ((${#errors[@]})); then section 'Required fixes'; printf '  - %s\n' "${errors[@]}"; fi
+}
+
+# Only these explicitly approved repairs can be invoked. No eval of command strings.
+# Fetch completely before execution; a failed/partial download is never executed.
+run_installer() (
+  local url=$1 tmp; shift
+  tmp=$(mktemp) || exit 1
+  trap 'rm -f -- "$tmp"' EXIT
+  curl -fsSL --connect-timeout 10 --max-time 120 "$url" -o "$tmp" || exit 1
+  "$@" "$tmp"
+)
+install_chezmoi() (
+  local tmp
+  tmp=$(mktemp) || exit 1
+  trap 'rm -f -- "$tmp"' EXIT
+  curl -fsSL --connect-timeout 10 --max-time 120 https://get.chezmoi.io -o "$tmp" && sh "$tmp" -b "$BIN"
+)
+install_mise() { run_installer https://mise.run env MISE_INSTALL_PATH="$BIN/mise" sh; }
+install_uv() { run_installer https://astral.sh/uv/install.sh env UV_INSTALL_DIR="$BIN" UV_NO_MODIFY_PATH=1 sh; }
+install_go() {
+  (cd "$HOME" && mise use -g go@latest) || return 1
+  local exe
+  exe=$(cd "$HOME" && mise which go) || return 1
+  [[ -x $exe ]] || return 1
+  export PATH="${exe%/*}:$PATH"; hash -r
+}
+install_python() { (cd "$HOME" && uv python install --default); }
+install_nvm() {
+  local url tag
+  has git || { printf 'git is required for NVM installation.\n' >&2; return 1; }
+  url=$(curl -fsSL --connect-timeout 10 --max-time 30 -o /dev/null -w '%{url_effective}' https://github.com/nvm-sh/nvm/releases/latest) || return 1
+  tag=${url##*/}
+  [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  mkdir -p "$NVM_DIR" || return 1
+  run_installer "https://raw.githubusercontent.com/nvm-sh/nvm/$tag/install.sh" env PROFILE=/dev/null bash || return 1
+  NVM_LOADED=0; LTS_CHECKED=0; LTS=
+  load_nvm
+}
+install_node() {
+  local current target managed
+  load_nvm || return 1
+  get_lts; target=${LTS:-lts/*}
+  current=$(node_version) || current=
+  # Re-evaluate the exact resolved target before changing versions.
+  if [[ -z $LTS && -n $current ]]; then
+    printf 'Cannot verify LTS; refusing to change an existing Node version.\n' >&2; return 1
+  fi
+  if [[ -n $current && -n $LTS && $current != "$LTS" ]] && ! older "$current" "$LTS"; then
+    printf 'Refusing to downgrade Node.js.\n' >&2; return 1
+  fi
+  if [[ -n $current && $current != "$target" ]]; then
+    managed=$(nvm version "$current" 2>/dev/null) || managed=
+    if [[ $managed == "$current" && $(command -v node) == "$NVM_DIR/versions/node/$current/bin/node" ]]; then
+      nvm install "$target" --reinstall-packages-from="$current" || return 1
+    else
+      printf 'Existing Node is not managed by this NVM; global packages are not migrated.\n'
+      nvm install "$target" || return 1
+    fi
+  else
+    nvm install "$target" || return 1
+  fi
+  local installed
+  installed=$(node_version) || return 1
+  nvm alias default "$installed" || return 1
+  hash -r
+  has npm || { printf 'npm still missing; manual repair required.\n' >&2; return 1; }
+}
+install_lazyssh() (
+  local arch tmp
+  arch=$(uname -m)
+  case "$arch" in x86_64|aarch64) ;; *) printf 'Unsupported lazyssh architecture: %s\n' "$arch" >&2; exit 1 ;; esac
+  tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf -- "$tmp"' EXIT
+  curl -fsSL --connect-timeout 10 --max-time 180 "https://github.com/Adembc/lazyssh/releases/latest/download/lazyssh_Linux_${arch}.tar.gz" -o "$tmp/lazyssh.tar.gz" || exit 1
+  # Extract only the expected executable, never archive paths or other files.
+  tar -xOzf "$tmp/lazyssh.tar.gz" lazyssh > "$tmp/lazyssh" || exit 1
+  [[ -s $tmp/lazyssh ]] || exit 1
+  install -m 755 "$tmp/lazyssh" "$BIN/lazyssh"
+)
+confirm() {
+  local answer
+  [[ $mode == autofix ]] && return 0
+  if ! [[ -t 0 ]]; then printf '  Skipped (no interactive input; use --autofix).\n'; return 1; fi
+  printf '  Proceed? [y/N]: '
+  read -r answer || return 1
+  [[ $answer == y || $answer == Y || $answer == yes || $answer == YES ]]
+}
+repair() {
+  local name=$1 description=$2 action=$3
+  printf '\n%s%s%s\n  %s\n' "$MAUVE" "$name" "$RESET" "$description"
+  if ! confirm; then printf '  Skipped.\n'; return 0; fi
+  if "$action"; then printf '  %sCompleted.%s\n' "$GREEN" "$RESET";
+  else printf '  %sFailed.%s\n' "$RED" "$RESET"; repairs_failed+=("$name"); fi
+}
+fix_all() {
+  local current
+  section Repairs
+  if ! has curl; then printf 'curl is missing; online installers are unavailable.\n'; fi
+  mkdir -p "$BIN" || return 1
+  # Newly installed binaries must be visible to this process. No profile edits.
+  export PATH="$PATH:$BIN"; hash -r
+  if has curl; then
+    has chezmoi || repair chezmoi 'https://get.chezmoi.io → sh -b ~/.local/bin' install_chezmoi
+    has mise || repair mise 'https://mise.run → MISE_INSTALL_PATH=~/.local/bin/mise sh' install_mise
+    has uv || repair uv 'https://astral.sh/uv/install.sh → UV_NO_MODIFY_PATH=1 sh' install_uv
+    load_nvm || repair nvm 'Latest stable release from github.com/nvm-sh/nvm; PROFILE=/dev/null' install_nvm
+    ssh_manager || repair lazyssh 'Latest stable binary from github.com/Adembc/lazyssh → ~/.local/bin' install_lazyssh
+  fi
+  if has mise && ! has go; then repair Go 'mise use -g go@latest' install_go; fi
+  if has uv && ! python_present; then repair Python 'uv python install --default' install_python; fi
+  if load_nvm; then
+    get_lts
+    if current=$(node_version); then
+      if [[ -n $LTS ]] && older "$current" "$LTS"; then
+        repair Node.js "nvm install $LTS (migrate global packages from managed Node $current); set default" install_node
+      elif ! has npm && [[ -n $LTS && $current == "$LTS" ]]; then
+        repair npm "nvm install $LTS; verify npm" install_node
+      fi
+    elif ! has node; then
+      repair Node.js 'nvm install --lts (latest LTS); set default' install_node
+    fi
+  fi
+  printf '\nRepairs affect this process; restart your shell to pick up new PATH/defaults.\n'
+}
+
+scan
+if [[ $mode != check ]]; then
+  if ! fix_all; then repairs_failed+=('Repair initialization'); fi
+  section 'Final diagnosis'
+  scan
+  if ((${#repairs_failed[@]})); then section 'Failed repairs'; printf '  - %s\n' "${repairs_failed[@]}"; fi
+fi
+if ((${#errors[@]})); then printf '\n%sEnvironment is incomplete.%s\n' "$RED" "$RESET"; exit 1; fi
+if ((${#warnings[@]})); then printf '\n%sEnvironment is usable with warnings.%s\n' "$YELLOW" "$RESET"; else printf '\n%sEnvironment is healthy.%s\n' "$GREEN" "$RESET"; fi
+exit 0
