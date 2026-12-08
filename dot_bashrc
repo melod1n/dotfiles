@@ -5,9 +5,102 @@ alias sudo='sudo '
 alias dc='docker compose'
 alias dcu='dc pull && dc up -d'
 alias gh='history | grep'
+alias mdt='md-tui'
 alias neofetch='fastfetch'
 alias dfu='dotfiles-update'
 alias dfp='dotfiles-push'
+alias cf=': > '
+alias bat='batcat '
+
+# Color support for interactive shells.
+if [[ $- == *i* ]]; then
+  HISTFILE="$HOME/.bash_history"
+  HISTSIZE=100000
+  HISTFILESIZE=100000
+  HISTCONTROL=ignoreboth:erasedups
+  shopt -s histappend cmdhist histverify
+
+  if [[ -r /usr/share/bash-completion/bash_completion ]]; then
+    source /usr/share/bash-completion/bash_completion
+  elif [[ -r /etc/bash_completion ]]; then
+    source /etc/bash_completion
+  fi
+
+  _bash_bind_readline_var() {
+    if [[ $(bind -v 2>/dev/null) == *"set $1 "* ]]; then
+      bind "set $1 $2"
+    fi
+  }
+
+  _bash_bind_readline_var completion-ignore-case on
+  _bash_bind_readline_var show-all-if-ambiguous on
+  _bash_bind_readline_var menu-complete-display-prefix on
+  unset -f _bash_bind_readline_var
+
+  bind '"\e[A": history-search-backward'
+  bind '"\e[B": history-search-forward'
+  bind '"\eOA": history-search-backward'
+  bind '"\eOB": history-search-forward'
+
+  bind '"\e[3~": delete-char'
+  bind '"\e[H": beginning-of-line'
+  bind '"\e[F": end-of-line'
+  bind '"\eOH": beginning-of-line'
+  bind '"\eOF": end-of-line'
+  bind '"\e[1~": beginning-of-line'
+  bind '"\e[4~": end-of-line'
+  bind '"\e[7~": beginning-of-line'
+  bind '"\e[8~": end-of-line'
+
+  bind '"\e[1;5D": backward-word'
+  bind '"\e[1;5C": forward-word'
+  bind '"\e[5D": backward-word'
+  bind '"\e[5C": forward-word'
+  bind '"\eOd": backward-word'
+  bind '"\eOc": forward-word'
+  bind '"\eb": backward-word'
+  bind '"\ef": forward-word'
+  bind '"\e[1;3D": backward-word'
+  bind '"\e[1;3C": forward-word'
+  bind '"\e\e[D": backward-word'
+  bind '"\e\e[C": forward-word'
+
+  case "$OS" in
+    Linux)
+      if command -v dircolors >/dev/null 2>&1; then
+        eval "$(dircolors -b)"
+      fi
+      alias ls='ls --color=auto'
+      alias grep='grep --color=auto'
+      alias fgrep='fgrep --color=auto'
+      alias egrep='egrep --color=auto'
+      if command -v xclip >/dev/null 2>&1; then
+        alias pbcopy='xclip -selection clipboard'
+        alias pbpaste='xclip -selection clipboard -o'
+      fi
+      ;;
+    Darwin)
+      alias ls='ls -G'
+      ;;
+  esac
+
+  if command -v advcp >/dev/null 2>&1; then
+    alias cp='advcp -g'
+  fi
+
+  if command -v advmv >/dev/null 2>&1; then
+    alias mv='advmv -g'
+  fi
+
+  if [[ -z ${PS1_HAS_COLOR:-} && ${PS1:-} != *'\[\e['* ]]; then
+    PS1='\[\e[01;32m\]\u@\h\[\e[00m\]:\[\e[01;34m\]\w\[\e[00m\]\$ '
+    PS1_HAS_COLOR=1
+  fi
+fi
+
+dfs() {
+  df -h | grep -E "(:/|/mnt|sdb)"
+}
 
 path_prepend() {
   case ":$PATH:" in
@@ -66,11 +159,10 @@ esac
 
 export PATH
 
-if [ -f ".bashrc.local" ]; then
+if [[ -n ${HOME:-} && -f "$HOME/.bashrc.local" ]]; then
+  source "$HOME/.bashrc.local"
+elif [[ -f ".bashrc.local" ]]; then
   source ".bashrc.local"
 fi
 
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/home/meloda/.lmstudio/bin"
-# End of LM Studio CLI section
-
+export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
