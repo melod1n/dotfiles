@@ -10,7 +10,8 @@ WORDCHARS=${WORDCHARS//\//}
 setopt AUTO_CD
 setopt INTERACTIVE_COMMENTS
 setopt NO_BEEP
-setopt CORRECT_ALL
+#setopt CORRECT_ALL
+unsetopt CORRECT CORRECT_ALL
 
 # History
 HISTFILE="$HOME/.zsh_history"
