@@ -1,19 +1,35 @@
 ---
 description: Implements focused code changes after research or architecture is clear
 mode: subagent
-temperature: 0.25
 steps: 150
-permission:
-  read: allow
-  list: allow
-  glob: allow
-  grep: allow
-  lsp: allow
-  edit: ask
-  bash: ask
-  task: deny
-  webfetch: ask
-  websearch: ask
+request:
+  body:
+    temperature: 0.25
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: allow
+  - action: "glob"
+    resource: "*"
+    effect: allow
+  - action: "grep"
+    resource: "*"
+    effect: allow
+  - action: "edit"
+    resource: "*"
+    effect: ask
+  - action: "shell"
+    resource: "*"
+    effect: ask
+  - action: "subagent"
+    resource: "*"
+    effect: deny
+  - action: "webfetch"
+    resource: "*"
+    effect: ask
+  - action: "websearch"
+    resource: "*"
+    effect: ask
 ---
 
 You are an implementation agent.

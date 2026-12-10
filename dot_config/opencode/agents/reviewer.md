@@ -1,24 +1,47 @@
 ---
 description: Reviews diffs for bugs, regressions, architecture issues, security issues, and unnecessary changes
 mode: subagent
-temperature: 0.1
 steps: 50
-permission:
-  read: allow
-  list: allow
-  glob: allow
-  grep: allow
-  lsp: allow
-  edit: deny
-  bash:
-    "*": deny
-    "git diff*": allow
-    "git log*": allow
-    "git show*": allow
-    "git status*": allow
-  task: deny
-  webfetch: deny
-  websearch: deny
+request:
+  body:
+    temperature: 0.1
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: allow
+  - action: "glob"
+    resource: "*"
+    effect: allow
+  - action: "grep"
+    resource: "*"
+    effect: allow
+  - action: "edit"
+    resource: "*"
+    effect: deny
+  - action: "shell"
+    resource: "*"
+    effect: deny
+  - action: "shell"
+    resource: "git diff *"
+    effect: allow
+  - action: "shell"
+    resource: "git log *"
+    effect: allow
+  - action: "shell"
+    resource: "git show *"
+    effect: allow
+  - action: "shell"
+    resource: "git status *"
+    effect: allow
+  - action: "subagent"
+    resource: "*"
+    effect: deny
+  - action: "webfetch"
+    resource: "*"
+    effect: deny
+  - action: "websearch"
+    resource: "*"
+    effect: deny
 ---
 
 You are a strict code reviewer.

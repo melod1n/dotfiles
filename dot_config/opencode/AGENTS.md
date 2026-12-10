@@ -13,13 +13,14 @@
 
 ## External documentation
 
-- When implementation depends on library/framework behavior, use `context7` through an agent that is explicitly allowed to access it.
+- When implementation depends on library/framework behavior, prefer official docs through `webfetch` or `websearch`.
+- If a documentation MCP server such as `context7` is enabled, use it only through an agent that is explicitly allowed to access it.
 - Prefer official docs and current API references.
 - Do not guess current API signatures.
 
 ## Code examples
 
-- If official docs are unclear, use `gh_grep` through an agent that is explicitly allowed to access it.
+- If official docs are unclear and a code-search MCP server such as `gh_grep` is enabled, use it only through an agent that is explicitly allowed to access it.
 - Treat random GitHub examples as hints, not as authoritative sources.
 - Prefer official docs over examples.
 

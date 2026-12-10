@@ -8,7 +8,7 @@ description: Criteria for reviewing implementation plans against quality standar
 > **Load this skill** when reviewing implementation plans (not code).
 
 ## TL;DR
-Systematic plan review focused on 3 quality categories: Citation Quality, Completeness, and Actionability. Structure is pre-validated by `plan_save`—focus on whether the plan provides actionable implementation guidance.
+Systematic plan review focused on 4 quality categories: Structure, Citation Quality, Completeness, and Actionability. Plans are plain Markdown files, so read the file with `read` and validate it manually against this checklist.
 
 ## When to Use This Skill
 - When reviewing implementation plans before execution
@@ -20,25 +20,37 @@ Systematic plan review focused on 3 quality categories: Citation Quality, Comple
 
 ## Plan Review Checklist
 
-### 1. Structure (Pre-validated)
+### 1. Structure
 
-> **Note:** Saved plans are structurally validated by `plan_save` before storage.
-> Format compliance (YAML frontmatter, status markers, CURRENT marker, numbering) is guaranteed.
-> Focus your review on the quality aspects below.
+| Requirement | Check |
+|-------------|-------|
+| Plan file exists | Path is readable with `read` |
+| Frontmatter present | `status`, `phase`, and `updated` are set |
+| Goal present | `## Goal` contains one sentence |
+| Phases valid | Markers are `[PENDING]`, `[IN PROGRESS]`, `[COMPLETE]`, or `[BLOCKED]` |
+| One CURRENT | Exactly one task has `← CURRENT` |
+| Numbering valid | Tasks use hierarchical IDs (1.1, 1.2, 2.1) |
+| Verification present | `## Verification` lists exact commands and results |
+
+**Red Flags:**
+- Multiple `← CURRENT` markers
+- Invalid phase markers such as `[DONE]`
+- No verification section or unverified claims
 
 ### 2. Citation Quality
 
 | Requirement | Check |
 |-------------|-------|
-| Decisions reference sources | `ref:delegation-id` format used |
+| Decisions reference sources | `ref:subagent:<sessionID>`, `ref:<path>`, or `ref:<url>` used |
 | No unsubstantiated claims | Architectural decisions cite research |
 | Research phases show refs | Completed research tasks include citations |
-| Citations are verifiable | IDs match actual delegation outputs |
+| Citations are verifiable | Session IDs, paths, and URLs match actual research |
 
 **Red Flags:**
 - Decisions table with empty or `-` in Source column
 - Claims like "industry standard" or "best practice" without citation
-- Research tasks marked complete without `→ ref:id`
+- Research tasks marked complete without a `ref:` source
+- Invented session IDs, file paths, or URLs
 
 ### 3. Completeness
 
@@ -49,6 +61,7 @@ Systematic plan review focused on 3 quality categories: Citation Quality, Comple
 | Edge cases considered | Error handling, failure modes addressed |
 | Notes section present | Key decisions and observations documented |
 | Context & Decisions table | Captures architectural choices with rationale |
+| Verification recorded | Commands and observed results, including failures |
 
 **Goal Quality Examples:**
 - ❌ "Improve authentication" (vague)
@@ -77,8 +90,8 @@ Systematic plan review focused on 3 quality categories: Citation Quality, Comple
 
 | Severity | Icon | Criteria | Action Required |
 |----------|------|----------|-----------------|
-| Critical | 🔴 | Missing citations for key decisions, no clear goal, unactionable tasks | Must fix before execution |
-| Major | 🟠 | Vague tasks, incomplete phases, missing edge case handling | Should fix |
+| Critical | 🔴 | Missing citations for key decisions, no clear goal, unactionable tasks, false verification claims | Must fix before execution |
+| Major | 🟠 | Vague tasks, incomplete phases, missing edge case handling, missing verification | Should fix |
 | Minor | 🟡 | Missing notes, unclear dependencies, incomplete rationale | Nice to fix |
 | Nitpick | 🟢 | Style preferences, wording suggestions | Optional |
 
@@ -92,7 +105,7 @@ Structure your plan review as:
 ## Plan Review
 
 ### Files Reviewed
-- `PLAN.md` (or plan content from `plan_read`)
+- `PLAN.md` (or plan content read with `read`)
 
 ### Overall Assessment
 APPROVE | REQUEST_CHANGES | NEEDS_DISCUSSION
@@ -118,10 +131,12 @@ APPROVE | REQUEST_CHANGES | NEEDS_DISCUSSION
 
 | Check | Status |
 |-------|--------|
+| Structure is valid | PASS / FAIL |
 | Goal is specific and measurable | PASS / FAIL |
 | Citations support key decisions | PASS / FAIL |
 | Tasks are actionable | PASS / FAIL |
 | Edge cases addressed | PASS / FAIL |
+| Verification is recorded | PASS / FAIL |
 
 ### Positive Observations
 - [What's done well - always include at least one]
@@ -131,11 +146,12 @@ APPROVE | REQUEST_CHANGES | NEEDS_DISCUSSION
 
 ## What NOT to Do
 
-- Do NOT re-validate format—`plan_save` handles structural validation
+- Do NOT assume a tool validated the format—check structure manually
 - Do NOT evaluate code quality (that's code-review's job)
 - Do NOT execute or modify the plan during review
 - Do NOT skip citation verification for decisions
 - Do NOT accept vague goals or ambiguous tasks
+- Do NOT accept verification claims without exact commands and results
 - Do NOT forget to note positive observations
 
 ---
@@ -144,6 +160,7 @@ APPROVE | REQUEST_CHANGES | NEEDS_DISCUSSION
 
 Before completing a plan review, verify:
 
+- [ ] Structure checked (frontmatter, phases, CURRENT marker, numbering, verification)
 - [ ] All 3 quality categories analyzed (Citations, Completeness, Actionability)
 - [ ] Severity assigned to each finding
 - [ ] Specific locations noted for all issues

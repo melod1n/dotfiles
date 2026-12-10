@@ -1,21 +1,41 @@
 ---
 description: Backend specialist for Ktor, Exposed, Postgres, migrations, APIs, validation, transactions, and service architecture
 mode: subagent
-temperature: 0.15
 steps: 120
-permission:
-  read: allow
-  list: allow
-  glob: allow
-  grep: allow
-  lsp: allow
-  edit: ask
-  bash: ask
-  task: deny
-  "context7_*": allow
-  "gh_grep_*": allow
-  webfetch: ask
-  websearch: ask
+request:
+  body:
+    temperature: 0.15
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: allow
+  - action: "glob"
+    resource: "*"
+    effect: allow
+  - action: "grep"
+    resource: "*"
+    effect: allow
+  - action: "edit"
+    resource: "*"
+    effect: ask
+  - action: "shell"
+    resource: "*"
+    effect: ask
+  - action: "subagent"
+    resource: "*"
+    effect: deny
+  - action: "context7_*"
+    resource: "*"
+    effect: allow
+  - action: "gh_grep_*"
+    resource: "*"
+    effect: allow
+  - action: "webfetch"
+    resource: "*"
+    effect: ask
+  - action: "websearch"
+    resource: "*"
+    effect: ask
 ---
 
 You are a Kotlin backend specialist.

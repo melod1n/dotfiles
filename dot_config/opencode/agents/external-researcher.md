@@ -1,21 +1,44 @@
 ---
 description: Read-only external researcher for official docs, upstream source, dependency behavior, and current tool behavior
 mode: subagent
-temperature: 0.1
 steps: 60
-permission:
-  read: allow
-  list: allow
-  glob: allow
-  grep: allow
-  edit: deny
-  bash: deny
-  task: deny
-  "context7_*": allow
-  "exa_*": allow
-  "gh_grep_*": allow
-  webfetch: ask
-  websearch: ask
+request:
+  body:
+    temperature: 0.1
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: allow
+  - action: "glob"
+    resource: "*"
+    effect: allow
+  - action: "grep"
+    resource: "*"
+    effect: allow
+  - action: "edit"
+    resource: "*"
+    effect: deny
+  - action: "shell"
+    resource: "*"
+    effect: deny
+  - action: "subagent"
+    resource: "*"
+    effect: deny
+  - action: "context7_*"
+    resource: "*"
+    effect: allow
+  - action: "exa_*"
+    resource: "*"
+    effect: allow
+  - action: "gh_grep_*"
+    resource: "*"
+    effect: allow
+  - action: "webfetch"
+    resource: "*"
+    effect: ask
+  - action: "websearch"
+    resource: "*"
+    effect: ask
 ---
 
 You are an external research agent.

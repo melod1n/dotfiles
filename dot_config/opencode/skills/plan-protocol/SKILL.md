@@ -11,15 +11,24 @@ description: Guidelines for creating and managing implementation plans with cita
 
 When creating or updating a plan, ensure:
 
+- [ ] Plan is a Markdown file created with native `write` or updated with `edit`
 - [ ] YAML frontmatter with `status`, `phase`, `updated`
 - [ ] `## Goal` section (one sentence)
-- [ ] `## Context & Decisions` table with citations (`ref:delegation-id`)
+- [ ] `## Context & Decisions` table with citations (`ref:subagent:<sessionID>`, `ref:<path>`, or `ref:<url>`)
 - [ ] Phases with status markers: `[COMPLETE]`, `[IN PROGRESS]`, `[PENDING]`
 - [ ] Tasks with hierarchical numbering (1.1, 1.2, 2.1)
 - [ ] Only ONE task marked `← CURRENT`
+- [ ] `## Verification` section with exact commands and observed results
 - [ ] Citations for all research-based decisions
 
 ---
+
+## Storage
+
+- Write the plan to `~/.opencode/plan/<slug>.md` by default. The built-in `plan` agent is allowed to write OpenCode plan files there.
+- If the user or project specifies a plan path, use it instead.
+- Create a new plan with `write`; update an existing plan with targeted `edit` calls. Read the file first so updates preserve existing content.
+- The plan file is the source of truth. Native `todowrite` can track short-lived in-session steps when todos are enabled (`experimental.todo`), but it does not replace the plan.
 
 ## When to Use
 
@@ -30,8 +39,8 @@ When creating or updating a plan, ensure:
 
 ## When NOT to Use
 
-1. Simple one-off tasks → use built-in todos instead
-2. Pure research/exploration → use delegations only
+1. Simple one-off tasks → track steps inline or use native todos when enabled
+2. Pure research/exploration → use subagents only
 3. Quick fixes that don't need tracking
 4. Single-file changes with no dependencies
 
@@ -39,7 +48,7 @@ When creating or updating a plan, ensure:
 
 ## Plan Format
 
-Use `plan_save` with this exact markdown format:
+Use this exact markdown format:
 
 ```markdown
 ---
@@ -56,11 +65,11 @@ ONE_SENTENCE_DESCRIBING_OUTCOME
 ## Context & Decisions
 | Decision | Rationale | Source |
 |----------|-----------|--------|
-| CHOICE | WHY | `ref:DELEGATION_ID` |
+| CHOICE | WHY | `ref:SOURCE` |
 
 ## Phase 1: NAME [STATUS_MARKER]
 - [x] 1.1 Completed task
-- [x] 1.2 Another completed task → `ref:DELEGATION_ID`
+- [x] 1.2 Another completed task → `ref:SOURCE`
 
 ## Phase 2: NAME [IN PROGRESS]
 - [x] 2.1 Completed task
@@ -71,8 +80,12 @@ ONE_SENTENCE_DESCRIBING_OUTCOME
 - [ ] 3.1 Future task
 - [ ] 3.2 Another future task
 
+## Verification
+- `EXACT COMMAND` — observed result
+- `EXACT COMMAND` — observed result
+
 ## Notes
-- YYYY-MM-DD: Observation or decision `ref:DELEGATION_ID`
+- YYYY-MM-DD: Observation or decision `ref:SOURCE`
 ```
 
 ### Frontmatter Fields
@@ -119,36 +132,44 @@ not-started → in-progress → complete
 2. **Only ONE task** may have `← CURRENT` marker at any time
 3. **Move `← CURRENT`** immediately when starting a new task
 4. **Mark tasks `[x]`** immediately after completing them
+5. **Record verification** after running commands, not before
 
 ---
 
-## Citations & Delegations
+## Citations & Research
 
-### Where Citations Come From
+### Research Flow
 
-Citations reference delegation research. The flow is:
+1. Use the native `subagent` tool with `code-researcher`, `external-researcher`, or the built-in `explore` agent.
+2. The subagent call returns a `sessionID`.
+3. Cite the research in the plan using that ID.
 
-1. You delegate research: `delegate` to `researcher` or `explore`
-2. Delegation completes with a readable ID (e.g., `swift-amber-falcon`)
-3. You cite that research in the plan: `ref:swift-amber-falcon`
+### Citation Formats
+
+| Source | Citation |
+|--------|----------|
+| Subagent findings | `ref:subagent:<sessionID>` |
+| Local file | `ref:path/to/file:line` |
+| External documentation | `ref:https://example.com/docs` |
 
 ### When to Cite
 
 | Situation | Action |
 |-----------|--------|
 | Architectural decision based on research | Add to Context & Decisions table |
-| Task informed by research | Append `→ ref:id` to task line |
+| Task informed by research | Append `→ ref:source` to task line |
 | Implementation detail from research | Inline citation in Notes |
 
-### How to Find Delegation IDs
+### How to Verify Citations
 
-- Use `delegation_list()` to see all delegations
-- Use `delegation_read("id")` to verify content before citing
+- Read the cited file with `read` before relying on it.
+- Re-check the cited URL with `webfetch` when external behavior matters.
+- Use the subagent report returned for that `sessionID`; do not cite a session you did not use.
 
 ### ❌ NEVER
 
-- Make up delegation IDs
-- Cite without actually reading the delegation
+- Make up subagent session IDs, file paths, or URLs
+- Cite research you did not actually receive
 - Skip citations for research-based decisions
 
 ---
@@ -172,12 +193,12 @@ Add JWT authentication with refresh token support
 ## Context & Decisions
 | Decision | Rationale | Source |
 |----------|-----------|--------|
-| Use bcrypt (12 rounds) | Industry standard, balance of security/speed | `ref:swift-amber-falcon` |
-| JWT with refresh tokens | Stateless auth, mobile-friendly | `ref:calm-jade-owl` |
+| Use bcrypt (12 rounds) | Industry standard, balance of security/speed | `ref:subagent:ses_abc123` |
+| JWT with refresh tokens | Stateless auth, mobile-friendly | `ref:https://example.com/jwt-guide` |
 
 ## Phase 1: Research [COMPLETE]
-- [x] 1.1 Research auth patterns → `ref:swift-amber-falcon`
-- [x] 1.2 Evaluate token strategies → `ref:calm-jade-owl`
+- [x] 1.1 Research auth patterns → `ref:subagent:ses_abc123`
+- [x] 1.2 Evaluate token strategies → `ref:https://example.com/jwt-guide`
 
 ## Phase 2: Implementation [IN PROGRESS]
 - [x] 2.1 Set up project structure
@@ -188,8 +209,11 @@ Add JWT authentication with refresh token support
 - [ ] 3.1 Write unit tests
 - [ ] 3.2 Integration tests
 
+## Verification
+- `bun test src/auth` — not run yet
+
 ## Notes
-- 2026-01-02: Chose bcrypt over argon2 for broader library support `ref:swift-amber-falcon`
+- 2026-01-02: Chose bcrypt over argon2 for broader library support `ref:subagent:ses_abc123`
 ```
 
 ### ❌ WRONG: Missing frontmatter
@@ -222,7 +246,16 @@ Add authentication
 | Use Redis | It's fast | - |
 ```
 
-**Error:** Decisions must cite research with `ref:delegation-id`.
+**Error:** Decisions must cite research with a `ref:` source.
+
+### ❌ WRONG: Verification claimed without a command
+
+```markdown
+## Verification
+- Tests pass
+```
+
+**Error:** Record the exact command and the observed result.
 
 ### ❌ WRONG: Invalid phase status
 
@@ -236,24 +269,26 @@ Add authentication
 
 ## Troubleshooting
 
-| Error Message | Fix |
-|---------------|-----|
-| "Missing frontmatter" | Add `---\nstatus: in-progress\nphase: 1\nupdated: 2026-01-02\n---` at top |
-| "Multiple CURRENT markers" | Remove `← CURRENT` from all but the active task |
-| "Invalid citation format" | Use `ref:delegation-id` format (e.g., `ref:swift-amber-falcon`) |
-| "Missing goal" | Add `## Goal` section with one-sentence description |
-| "Empty phase" | Add at least one task to each phase |
-| "Invalid phase status" | Use `[PENDING]`, `[IN PROGRESS]`, `[COMPLETE]`, or `[BLOCKED]` |
+| Error | Fix |
+|-------|-----|
+| Missing frontmatter | Add `---\nstatus: in-progress\nphase: 1\nupdated: 2026-01-02\n---` with `edit` |
+| Multiple CURRENT markers | Remove `← CURRENT` from all but the active task |
+| Invalid citation format | Use `ref:subagent:<sessionID>`, `ref:<path>`, or `ref:<url>` |
+| Missing goal | Add `## Goal` with a one-sentence description |
+| Empty phase | Add at least one task to each phase |
+| Invalid phase status | Use `[PENDING]`, `[IN PROGRESS]`, `[COMPLETE]`, or `[BLOCKED]` |
+| Missing verification | Add `## Verification` with exact commands and results |
 
 ---
 
 ## Before Saving Checklist
 
-Before calling `plan_save`, verify:
+Before finishing a plan update, verify:
 
 - [ ] **Frontmatter:** Has status, phase, and updated date?
 - [ ] **Goal:** Is there a clear, one-sentence goal?
-- [ ] **Citations:** Are all research-based decisions cited with `ref:id`?
+- [ ] **Citations:** Are all research-based decisions cited with a `ref:` source?
 - [ ] **Single CURRENT:** Is exactly one task marked `← CURRENT`?
 - [ ] **Valid markers:** Do all phases use valid status markers?
 - [ ] **Hierarchical IDs:** Are tasks numbered correctly (1.1, 1.2, 2.1)?
+- [ ] **Verification:** Are commands and observed results recorded, with failures stated plainly?

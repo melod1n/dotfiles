@@ -1,0 +1,5 @@
+.config/opencode/plugins
+.config/opencode/opencode-quota
+.config/opencode/bun.lock
+.config/opencode/package.json
+.config/opencode/package-lock.json

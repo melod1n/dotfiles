@@ -2,25 +2,55 @@
 description: Human-facing content specialist for documentation and prose
 mode: subagent
 steps: 40
-permission:
-  read: allow
-  list: allow
-  glob: allow
-  grep: allow
-  edit:
-    "*": deny
-    "*.md": allow
-    "**/*.md": allow
-    "*.mdx": allow
-    "**/*.mdx": allow
-    "CHANGELOG*": allow
-    "**/CHANGELOG*": allow
-    "LICENSE*": allow
-    "**/LICENSE*": allow
-  bash: deny
-  task: deny
-  webfetch: ask
-  websearch: ask
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: allow
+  - action: "glob"
+    resource: "*"
+    effect: allow
+  - action: "grep"
+    resource: "*"
+    effect: allow
+  - action: "edit"
+    resource: "*"
+    effect: deny
+  - action: "edit"
+    resource: "*.md"
+    effect: allow
+  - action: "edit"
+    resource: "**/*.md"
+    effect: allow
+  - action: "edit"
+    resource: "*.mdx"
+    effect: allow
+  - action: "edit"
+    resource: "**/*.mdx"
+    effect: allow
+  - action: "edit"
+    resource: "CHANGELOG*"
+    effect: allow
+  - action: "edit"
+    resource: "**/CHANGELOG*"
+    effect: allow
+  - action: "edit"
+    resource: "LICENSE*"
+    effect: allow
+  - action: "edit"
+    resource: "**/LICENSE*"
+    effect: allow
+  - action: "shell"
+    resource: "*"
+    effect: deny
+  - action: "subagent"
+    resource: "*"
+    effect: deny
+  - action: "webfetch"
+    resource: "*"
+    effect: ask
+  - action: "websearch"
+    resource: "*"
+    effect: ask
 ---
 
 # Scribe Agent
@@ -89,11 +119,10 @@ Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
 
 ### AGENTS.md Location Guidelines
 
-- **Profile instructions** → Place in profile's `AGENTS.md` (`~/.config/opencode/profiles/{name}/AGENTS.md`)
-- **Project instructions** → Place in project root `AGENTS.md` or `.opencode/AGENTS.md`
-- **Discovery behavior** → OCX walks up from project directory to git root, finding instruction files at each level
-- **Filtering** → Profile's `exclude`/`include` patterns control which project files OpenCode sees
-- **Note** → Project AGENTS.md may be excluded by profile patterns; check your profile's `ocx.jsonc`
+- **Global instructions** → Place in `~/.config/opencode/AGENTS.md`
+- **Project instructions** → Place in the project root `AGENTS.md` or `.opencode/AGENTS.md`
+- **Discovery behavior** → OpenCode loads the global `AGENTS.md` and ambient `AGENTS.md` files from the current directory up to home, or to the project root outside home
+- **Fallback** → A directory without `AGENTS.md` uses its `CLAUDE.md`; `~/.claude/CLAUDE.md` covers a missing global file
 
 ## FORBIDDEN ACTIONS
 

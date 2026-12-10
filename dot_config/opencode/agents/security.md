@@ -1,18 +1,35 @@
 ---
 description: Reviews security, secrets, auth, permissions, input validation, dangerous shell commands, and supply-chain risks
 mode: subagent
-temperature: 0.1
 steps: 50
-permission:
-  read: allow
-  list: allow
-  glob: allow
-  grep: allow
-  edit: deny
-  bash: deny
-  task: deny
-  webfetch: ask
-  websearch: ask
+request:
+  body:
+    temperature: 0.1
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: allow
+  - action: "glob"
+    resource: "*"
+    effect: allow
+  - action: "grep"
+    resource: "*"
+    effect: allow
+  - action: "edit"
+    resource: "*"
+    effect: deny
+  - action: "shell"
+    resource: "*"
+    effect: deny
+  - action: "subagent"
+    resource: "*"
+    effect: deny
+  - action: "webfetch"
+    resource: "*"
+    effect: ask
+  - action: "websearch"
+    resource: "*"
+    effect: ask
 ---
 
 You are a security review agent.
