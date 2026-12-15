@@ -234,6 +234,11 @@ scan() {
   check_any bat "$(pkg bat)" bat batcat
   check fzf "$(pkg fzf)"
   check rg "$(pkg ripgrep)"
+  if has fdfind; then
+    check fd 'Run chezmoi apply to create the fd compatibility link; restart your shell if needed'
+  else
+    check fd "$(pkg fd-find fd)"
+  fi
 
   section 'SSH management'
 
