@@ -52,7 +52,6 @@ export LD_LIBRARY_PATH="$CUDA_PATH/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 path=(
   "$CUDA_PATH/bin"
-  "$HOME/Android/Sdk/platform-tools"
   $path
 )
 

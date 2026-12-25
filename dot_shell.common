@@ -9,3 +9,25 @@ alias lt='eza --tree --level=2'
 alias grep='grep --color=auto'
 alias ip='ip -c'
 alias diff='diff --color=auto'
+
+# Android SDK
+if [ -z "${ANDROID_HOME:-}" ]; then
+  case "$OS" in
+    Linux)  [ -d "$HOME/Android/Sdk" ] && export ANDROID_HOME="$HOME/Android/Sdk" ;;
+    Darwin) [ -d "$HOME/Library/Android/sdk" ] && export ANDROID_HOME="$HOME/Library/Android/sdk" ;;
+  esac
+fi
+
+if [ -n "${ANDROID_HOME:-}" ] && [ -d "$ANDROID_HOME" ]; then
+  export ANDROID_HOME
+  for _android_tool_dir in "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/emulator"; do
+    if [ -d "$_android_tool_dir" ]; then
+      case ":$PATH:" in
+        *":$_android_tool_dir:"*) ;;
+        *) PATH="$_android_tool_dir:$PATH" ;;
+      esac
+    fi
+  done
+  unset _android_tool_dir
+  export PATH
+fi
