@@ -1,3 +1,4 @@
 {
-    "Ctrl-k": "DeleteLine"
+  "Ctrl-k": "DeleteLine",
+  "CtrlDelete": "DeleteWordRight"
 }
